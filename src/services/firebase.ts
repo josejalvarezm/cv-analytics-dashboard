@@ -6,25 +6,59 @@ import {
   Unsubscribe,
   DataSnapshot,
 } from 'firebase/database'
+import { getFirestore } from 'firebase/firestore'
 import { AnalyticsRecord } from '../types'
 
 /**
+ * Validates required environment variables
+ * @throws Error if any required variable is missing
+ */
+function validateEnvironment(): void {
+  const requiredVars = [
+    'VITE_FIREBASE_API_KEY',
+    'VITE_FIREBASE_AUTH_DOMAIN',
+    'VITE_FIREBASE_PROJECT_ID',
+    'VITE_FIREBASE_STORAGE_BUCKET',
+    'VITE_FIREBASE_MESSAGING_SENDER_ID',
+    'VITE_FIREBASE_APP_ID',
+  ]
+
+  const missing = requiredVars.filter(
+    (varName) => !import.meta.env[varName]
+  )
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing required environment variables: ${missing.join(', ')}\n` +
+      'Please create a .env.local file with your Firebase configuration.'
+    )
+  }
+}
+
+// Validate environment before initialization
+validateEnvironment()
+
+/**
  * Firebase configuration
- * TODO: Replace with your Firebase project config
  */
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
-  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || '',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || '',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '',
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig)
-const database = getDatabase(app)
+
+// Support both Realtime Database and Firestore
+const useFirestore = import.meta.env.VITE_USE_FIRESTORE === 'true'
+const database = useFirestore ? null : getDatabase(app)
+const firestore = useFirestore ? getFirestore(app) : null
+
+export { app, database, firestore, useFirestore }
 
 /**
  * Subscribe to real-time analytics updates
