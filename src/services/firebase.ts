@@ -6,7 +6,14 @@ import {
   Unsubscribe,
   DataSnapshot,
 } from 'firebase/database'
-import { getFirestore } from 'firebase/firestore'
+import {
+  getFirestore,
+  collection,
+  query,
+  orderBy,
+  limit,
+  onSnapshot,
+} from 'firebase/firestore'
 import { AnalyticsRecord } from '../types'
 
 /**
@@ -70,8 +77,6 @@ export function subscribeToAnalytics(
 ): Unsubscribe {
   if (useFirestore && firestore) {
     // Firestore implementation
-    const { collection, query, orderBy, limit, onSnapshot } = require('firebase/firestore')
-    
     const analyticsQuery = query(
       collection(firestore, 'analytics'),
       orderBy('timestamp', 'desc'),
@@ -80,10 +85,15 @@ export function subscribeToAnalytics(
 
     return onSnapshot(analyticsQuery, (snapshot: any) => {
       try {
-        const records: AnalyticsRecord[] = snapshot.docs.map((doc: any) => ({
-          id: doc.id,
-          ...doc.data()
-        }))
+        const records: AnalyticsRecord[] = snapshot.docs.map((doc: any) => {
+          const data = doc.data()
+          console.log('📄 Firestore doc:', doc.id, data)
+          return {
+            id: doc.id,
+            ...data
+          }
+        })
+        console.log('✅ Total records:', records.length)
         callback(records)
       } catch (error) {
         console.error('Error parsing Firestore analytics data:', error)
@@ -126,6 +136,10 @@ export function subscribeToAnalytics(
 export function subscribeToAnalyticsCount(
   callback: (count: number) => void
 ): Unsubscribe {
+  if (!database) {
+    throw new Error('Database not initialized (using Firestore mode)')
+  }
+  
   const countRef = ref(database, 'analytics/count')
 
   return onValue(countRef, (snapshot: DataSnapshot) => {
@@ -140,6 +154,11 @@ export function subscribeToAnalyticsCount(
  */
 export async function testFirebaseConnection(): Promise<void> {
   return new Promise((resolve, reject) => {
+    if (!database) {
+      reject(new Error('Database not initialized (using Firestore mode)'))
+      return
+    }
+    
     const testRef = ref(database, '.info/connected')
     const unsubscribe = onValue(
       testRef,

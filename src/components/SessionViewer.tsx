@@ -103,9 +103,9 @@ function SessionAccordion({ session }: { session: SessionGroup }) {
             variant="outlined"
           />
           <Chip
-            label={`${session.avgScore.toFixed(1)}% avg`}
+            label={`${(session.avgScore || 0).toFixed(1)}% avg`}
             size="small"
-            sx={{ backgroundColor: getScoreColor(session.avgScore), color: 'white' }}
+            sx={{ backgroundColor: getScoreColor(session.avgScore || 0), color: 'white' }}
           />
           <Chip
             label={`${session.fullMatches} full matches`}

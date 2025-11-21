@@ -73,12 +73,14 @@ export function LiveFeed({ records, loading = false, error = null }: LiveFeedPro
                     <Typography variant="body2" sx={{ flex: 1 }}>
                       {record.query}
                     </Typography>
-                    <Chip
-                      label={record.matchType.toUpperCase()}
-                      size="small"
-                      color={getMatchTypeColor(record.matchType)}
-                      variant="filled"
-                    />
+                    {record.matchType && (
+                      <Chip
+                        label={record.matchType.toUpperCase()}
+                        size="small"
+                        color={getMatchTypeColor(record.matchType)}
+                        variant="filled"
+                      />
+                    )}
                   </Box>
                 }
                 secondary={
