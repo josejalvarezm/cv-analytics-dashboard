@@ -68,27 +68,54 @@ export { app, database, firestore, useFirestore }
 export function subscribeToAnalytics(
   callback: (records: AnalyticsRecord[]) => void
 ): Unsubscribe {
-  const analyticsRef = ref(database, 'analytics/live')
+  if (useFirestore && firestore) {
+    // Firestore implementation
+    const { collection, query, orderBy, limit, onSnapshot } = require('firebase/firestore')
+    
+    const analyticsQuery = query(
+      collection(firestore, 'analytics'),
+      orderBy('timestamp', 'desc'),
+      limit(100)
+    )
 
-  return onValue(analyticsRef, (snapshot: DataSnapshot) => {
-    try {
-      const data = snapshot.val()
-      if (!data) {
+    return onSnapshot(analyticsQuery, (snapshot: any) => {
+      try {
+        const records: AnalyticsRecord[] = snapshot.docs.map((doc: any) => ({
+          id: doc.id,
+          ...doc.data()
+        }))
+        callback(records)
+      } catch (error) {
+        console.error('Error parsing Firestore analytics data:', error)
         callback([])
-        return
       }
+    })
+  } else if (database) {
+    // Realtime Database implementation
+    const analyticsRef = ref(database, 'analytics/live')
 
-      // Convert Firebase object to array
-      const records: AnalyticsRecord[] = Object.values(data)
-      // Sort by timestamp descending (newest first)
-      records.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
-      // Limit to last 100 records
-      callback(records.slice(0, 100))
-    } catch (error) {
-      console.error('Error parsing analytics data:', error)
-      callback([])
-    }
-  })
+    return onValue(analyticsRef, (snapshot: DataSnapshot) => {
+      try {
+        const data = snapshot.val()
+        if (!data) {
+          callback([])
+          return
+        }
+
+        // Convert Firebase object to array
+        const records: AnalyticsRecord[] = Object.values(data)
+        // Sort by timestamp descending (newest first)
+        records.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+        // Limit to last 100 records
+        callback(records.slice(0, 100))
+      } catch (error) {
+        console.error('Error parsing analytics data:', error)
+        callback([])
+      }
+    })
+  } else {
+    throw new Error('No database configured')
+  }
 }
 
 /**
