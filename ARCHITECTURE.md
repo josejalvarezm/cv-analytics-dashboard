@@ -4,11 +4,11 @@
 
 A real-time analytics dashboard for monitoring CV chatbot query matching performance. The system uses a hybrid AWS/GCP architecture with real-time data synchronization via webhooks and Firestore.
 
-## Actors & Responsibilities
+## Stakeholders & Components
 
-### Primary Actors
+### System Participants
 
-| Actor | Role | Responsibilities |
+| Participant | Role | Responsibilities |
 |-------|------|------------------|
 | **End User** | Dashboard viewer | Views real-time analytics, monitors query performance |
 | **CV Chatbot** | Data producer | Generates query/response events, publishes to SQS |
@@ -17,7 +17,7 @@ A real-time analytics dashboard for monitoring CV chatbot query matching perform
 | **Reporter Lambda** | Weekly analyst | Aggregates statistics, sends email reports |
 | **System Administrator** | Operations | Monitors health, manages deployments, investigates errors |
 
-### Actor Interactions
+### Component Interactions
 
 ```mermaid
 graph LR
@@ -45,20 +45,23 @@ graph LR
     style Dashboard fill:#e8f5e9
 ```
 
-### Use Cases by Actor
+### Use Cases by Participant
 
 **End User:**
+
 - View real-time query analytics
 - Monitor match quality trends
 - Analyze session performance
 - Track vector match effectiveness
 
 **CV Chatbot:**
+
 - Send query event when user asks question
 - Send response event after LLM processes query
 - Include metadata (requestId, sessionId, timestamp)
 
 **Processor Lambda:**
+
 - Receive events from SQS
 - Store interim queries in DynamoDB
 - Correlate query + response using requestId
@@ -66,12 +69,14 @@ graph LR
 - Send webhook to GCP for real-time updates
 
 **Webhook Receiver:**
+
 - Validate HMAC signature from AWS
 - Transform data to Firestore format
 - Write to analytics collection (idempotent)
 - Log errors and validation failures
 
 **Reporter Lambda:**
+
 - Trigger weekly on EventBridge schedule
 - Query DynamoDB for previous week
 - Aggregate statistics (match rates, performance)
@@ -79,6 +84,7 @@ graph LR
 - Send via AWS SES
 
 **System Administrator:**
+
 - Monitor CloudWatch metrics and logs
 - Investigate DLQ messages
 - Review weekly email reports
@@ -250,12 +256,14 @@ await firestore.collection('analytics').doc(record.requestId).set(record)
 ### Real-time Updates (No Polling)
 
 **Traditional approach:** Dashboard polls server every N seconds
+
 ```typescript
 // ❌ Old approach - wasteful
 setInterval(() => fetch('/api/analytics'), 5000)
 ```
 
 **Our approach:** Firestore real-time listeners
+
 ```typescript
 // ✅ Real-time - efficient
 onSnapshot(analyticsQuery, (snapshot) => {
@@ -265,6 +273,7 @@ onSnapshot(analyticsQuery, (snapshot) => {
 ```
 
 **Benefits:**
+
 - No server polling overhead
 - Instant updates (< 1 second latency)
 - Automatic reconnection on network issues
@@ -280,6 +289,7 @@ onSnapshot(analyticsQuery, (snapshot) => {
 2. **Response arrives** → Retrieve query, correlate, store complete record, cleanup
 
 **Why this works:**
+
 - Decouples query/response timing
 - Handles out-of-order delivery
 - TTL (24h) prevents orphaned queries from accumulating
@@ -316,6 +326,7 @@ func (v *HMACValidator) Validate(payload []byte, signature string) error {
 ```
 
 **Security benefits:**
+
 - Only AWS Lambda can generate valid signatures
 - Tampering detection (payload modification invalidates signature)
 - Replay attack mitigation (can add timestamp validation)
@@ -372,9 +383,63 @@ interface QueryEventRecord {
 
 - **Document ID:** `requestId` (guarantees idempotency)
 - **Composite Index:** `timestamp DESC` (for real-time queries)
-- **Security Rules:** 
+- **Security Rules:**
   - Read: Allow all (public dashboard)
   - Write: Backend-only (via webhook)
+
+## Resilience Patterns
+
+This system uses **event-driven resilience patterns**, not actor-based supervision. Here's how failures are handled gracefully:
+
+### Pattern Comparison
+
+| Concern | Actor Model (Akka.NET) | Event-Driven (This System) |
+|---------|------------------------|---------------------------|
+| Failure isolation | Actor crashes independently | Lambda invocation fails independently |
+| Recovery decision | Supervisor strategy (restart/stop/escalate) | SQS retry policy (3 attempts → DLQ) |
+| State management | Actor reconstructs state | Stateless Lambda + DynamoDB persistence |
+| Message delivery | Actor mailbox guarantees | SQS FIFO guarantees ordering |
+| Poison pill handling | Supervisor stops problematic actor | DLQ captures after max retries |
+| Backpressure | Mailbox overflow strategies | SQS visibility timeout + batch size |
+
+### Why Event-Driven Over Actor Model?
+
+For this analytics workload, event-driven is the better fit:
+
+| Factor | Actor Model | Event-Driven | Winner |
+|--------|-------------|--------------|--------|
+| Operational complexity | Requires actor runtime (Akka cluster) | Managed services (SQS, Lambda) | Event-Driven |
+| Cold start latency | JVM/CLR warm-up | Lambda cold start (~200ms) | Tie |
+| Cost at low traffic | Always-on cluster | Pay-per-invocation | Event-Driven |
+| State recovery | Custom actor persistence | DynamoDB built-in | Event-Driven |
+| Debugging | Actor hierarchy tracing | CloudWatch Logs | Event-Driven |
+
+The actor model excels for **long-running stateful systems** (game servers, trading systems). Event-driven excels for **stateless event processing** (analytics, ETL pipelines).
+
+### Resilience Mechanisms
+
+```mermaid
+graph TB
+    subgraph "Failure Handling Flow"
+        Event["Incoming Event"]
+        Lambda["Processor Lambda"]
+        Success["✓ Success Path"]
+        Retry["↻ Retry (up to 3x)"]
+        DLQ["☠ Dead Letter Queue"]
+        Alert["🔔 CloudWatch Alarm"]
+        
+        Event --> Lambda
+        Lambda -->|"Success"| Success
+        Lambda -->|"Failure"| Retry
+        Retry -->|"< 3 attempts"| Lambda
+        Retry -->|"≥ 3 attempts"| DLQ
+        DLQ --> Alert
+    end
+    
+    style Success fill:#c8e6c9,stroke:#2e7d32,color:#000
+    style DLQ fill:#ffcdd2,stroke:#c62828,color:#000
+    style Alert fill:#fff3e0,stroke:#f57c00,color:#000
+```
 
 ## Error Handling & Reliability
 
@@ -383,6 +448,7 @@ interface QueryEventRecord {
 **Trigger:** Message fails processing 3 times
 
 **Contents:**
+
 - Malformed JSON
 - Missing required fields
 - DynamoDB errors
@@ -402,15 +468,39 @@ return {
 ```
 
 **Benefits:**
+
 - Failed messages retry automatically
 - Successful messages don't reprocess
 - Prevents poison pill blocking entire queue
+
+### Idempotency Guarantees
+
+Every write operation is idempotent:
+
+| Operation | Idempotency Key | Behaviour |
+|-----------|-----------------|-----------|
+| DynamoDB analytics | `requestId` | Overwrites existing |
+| Firestore write | `requestId` as doc ID | Overwrites existing |
+| Webhook delivery | N/A | Receiver handles duplicates |
+
+**Result:** Retries never create duplicate records.
+
+### TTL-Based Cleanup
+
+Orphaned interim queries (no matching response) are automatically deleted:
+
+```typescript
+ttl: Math.floor(Date.now() / 1000) + 86400  // 24 hours
+```
+
+**No cleanup jobs, no manual intervention, no storage bloat.**
 
 ### Webhook Retry Logic
 
 **Current:** Best-effort delivery (no retries in Lambda)
 
 **Future enhancement:** Add retry with exponential backoff
+
 ```typescript
 await retry(sendWebhook, {
   attempts: 3,
@@ -463,11 +553,13 @@ await retry(sendWebhook, {
 ### Environment Variables
 
 **Never commit:**
+
 - `WEBHOOK_SECRET` (AWS Lambda & Cloud Function)
 - `WEBHOOK_URL` (AWS Lambda)
 - Firebase config (Dashboard `.env.local`)
 
 **Use:**
+
 - AWS Systems Manager Parameter Store (Lambda)
 - GCP Secret Manager (Cloud Functions)
 - `.env.local` for local development (gitignored)
@@ -545,24 +637,28 @@ firebase deploy --only hosting
 ## Future Enhancements
 
 ### Phase 1: Reliability
+
 - [ ] Webhook retry logic with exponential backoff
 - [ ] Webhook DLQ for failed deliveries
 - [ ] CloudWatch alarms for Lambda errors
 - [ ] Firestore write error handling
 
 ### Phase 2: Performance
+
 - [ ] Lambda reserved concurrency (prevent cold starts)
 - [ ] DynamoDB auto-scaling (if usage grows)
 - [ ] Firestore composite indexes for complex queries
 - [ ] Dashboard pagination (if > 1000 records)
 
 ### Phase 3: Features
+
 - [ ] Session analytics (multi-query conversations)
 - [ ] Performance trends over time
 - [ ] A/B testing for prompt variations
 - [ ] User feedback integration
 
 ### Phase 4: Observability
+
 - [ ] Distributed tracing (AWS X-Ray + Cloud Trace)
 - [ ] Custom CloudWatch dashboards
 - [ ] Alerting on error rate thresholds
