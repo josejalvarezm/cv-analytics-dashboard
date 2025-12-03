@@ -4,12 +4,12 @@ Real-time analytics dashboard for the CV chatbot built with **React 18**, **Mate
 
 ## Features
 
-✨ **Real-time Updates** - WebSocket-powered live data streaming from Firebase  
-📊 **Interactive Charts** - Pie chart for match distribution, line chart for query volume trends  
-🎯 **Live Query Feed** - Stream of recent queries with match scores and details  
-📈 **Analytics Aggregation** - Total queries, match rates, average scores, unique sessions  
-🎨 **Material Design** - Modern, responsive UI with Material-UI components  
-⚡ **Fast Development** - Powered by Vite for lightning-fast builds  
+**✓ Real-time Updates** - WebSocket-powered live data streaming from Firebase  
+**✓ Interactive Charts** - Pie chart for match distribution, line chart for query volume trends  
+**✓ Live Query Feed** - Stream of recent queries with match scores and details  
+**✓ Analytics Aggregation** - Total queries, match rates, average scores, unique sessions  
+**✓ Material Design** - Modern, responsive UI with Material-UI components  
+**✓ Fast Development** - Powered by Vite for lightning-fast builds  
 
 ## Architecture
 
@@ -259,11 +259,11 @@ The webhook receiver writes to `analytics/live/{requestId}` with each event.
 
 ## Performance Optimizations
 
-✅ **Code Splitting** - Vite automatically code-splits dependencies  
-✅ **Tree Shaking** - Unused code removed from production build  
-✅ **CSS-in-JS** - Emotion handles CSS efficiently  
-✅ **Chart Memoization** - Recharts components prevent unnecessary re-renders  
-✅ **Lazy Subscriptions** - Firebase subscriptions only active when component mounted  
+**✓ Code Splitting** - Vite automatically code-splits dependencies  
+**✓ Tree Shaking** - Unused code removed from production build  
+**✓ CSS-in-JS** - Emotion handles CSS efficiently  
+**✓ Chart Memoization** - Recharts components prevent unnecessary re-renders  
+**✓ Lazy Subscriptions** - Firebase subscriptions only active when component mounted  
 
 ## Troubleshooting
 
