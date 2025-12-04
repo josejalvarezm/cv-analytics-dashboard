@@ -66,9 +66,7 @@ Write-Host ""
 
 # Deploy to Firebase Hosting
 Write-Host "5️⃣ Deploying to Firebase Hosting..." -ForegroundColor Yellow
-cd ..
 firebase deploy --only hosting
-cd cv-analytics-dashboard-private
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "❌ Deployment failed" -ForegroundColor Red
@@ -78,7 +76,7 @@ Write-Host "✅ Deployment successful" -ForegroundColor Green
 Write-Host ""
 
 # Get hosting URL
-$projectId = (Get-Content ../.firebaserc | ConvertFrom-Json).projects.default
+$projectId = (Get-Content .firebaserc | ConvertFrom-Json).projects.default
 $hostingUrl = "https://$projectId.web.app"
 
 Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor Cyan
