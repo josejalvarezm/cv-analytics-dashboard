@@ -1,6 +1,7 @@
 name: Dashboard CI/CD
 
 on:
+  workflow_dispatch:  # Allow manual trigger
   push:
     branches:
       - main
@@ -12,6 +13,8 @@ on:
       - 'package-lock.json'
       - 'vite.config.ts'
       - 'tsconfig.json'
+      - 'firebase.json'
+      - '.firebaserc'
       - '.github/workflows/deploy.yml'
   pull_request:
     branches:
