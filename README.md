@@ -316,3 +316,4 @@ Part of the CV Analytics Suite - private project.
 - [ ] Enable real-time notifications for high match scores
 - [ ] Create admin dashboard for webhook health monitoring
 - [ ] Add dark mode toggle using MUI theme switching
+# Dashboard
