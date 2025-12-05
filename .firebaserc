@@ -1,5 +1,12 @@
 {
     "projects": {
         "default": "cv-analytics-dashboard"
+    },
+    "targets": {
+        "cv-analytics-dashboard": {
+            "hosting": {
+                "dashboard": ["cv-analytics-dashboard"]
+            }
+        }
     }
 }
