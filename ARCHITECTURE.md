@@ -497,16 +497,31 @@ ttl: Math.floor(Date.now() / 1000) + 86400  // 24 hours
 
 ### Webhook Retry Logic
 
-**Current:** Best-effort delivery (no retries in Lambda)
+**Status:** ✅ Implemented (December 2025)
 
-**Future enhancement:** Add retry with exponential backoff
+**Implementation:** Exponential backoff with 3 retries (1s, 2s, 4s delays)
 
 ```typescript
-await retry(sendWebhook, {
-  attempts: 3,
-  delay: (attempt) => Math.pow(2, attempt) * 1000
-})
+// Retry pattern in cv-analytics-processor-private/src/services/WebhookService.ts
+const MAX_RETRIES = 3;
+const BASE_DELAY = 1000;
+
+for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+  try {
+    await sendWebhookOnce(payload, config);
+    return; // Success
+  } catch (error) {
+    if (attempt < MAX_RETRIES) {
+      const delay = BASE_DELAY * Math.pow(2, attempt - 1);
+      await sleep(delay);
+    } else {
+      await storeInDLQ(record, 'webhook_delivery_failed', error.message);
+    }
+  }
+}
 ```
+
+**See also:** [WEBHOOK_IMPLEMENTATION_ROADMAP.md](../cv-ai-agent-private/docs/WEBHOOK_IMPLEMENTATION_ROADMAP.md)
 
 ## Performance Characteristics
 
@@ -638,10 +653,10 @@ firebase deploy --only hosting
 
 ### Phase 1: Reliability
 
-- [ ] Webhook retry logic with exponential backoff
-- [ ] Webhook DLQ for failed deliveries
-- [ ] CloudWatch alarms for Lambda errors
-- [ ] Firestore write error handling
+- [x] Webhook retry logic with exponential backoff ✅ (December 2025)
+- [x] Webhook DLQ for failed deliveries ✅ (December 2025)
+- [x] CloudWatch alarms for Lambda errors ✅ (December 2025)
+- [x] Firestore write error handling ✅ (December 2025)
 
 ### Phase 2: Performance
 
