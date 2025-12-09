@@ -3,6 +3,7 @@
  * Matches the webhook payload structure from cv-analytics-webhook-receiver
  */
 export interface AnalyticsRecord {
+  id?: string  // Firestore document ID (optional, added when reading from Firestore)
   requestId: string
   query: string
   matchType: 'full' | 'partial' | 'none'

@@ -13,6 +13,9 @@ import {
   orderBy,
   limit,
   onSnapshot,
+  QuerySnapshot,
+  DocumentData,
+  QueryDocumentSnapshot,
 } from 'firebase/firestore'
 import { AnalyticsRecord } from '../types'
 
@@ -83,15 +86,15 @@ export function subscribeToAnalytics(
       limit(100)
     )
 
-    return onSnapshot(analyticsQuery, (snapshot: any) => {
+    return onSnapshot(analyticsQuery, (snapshot: QuerySnapshot<DocumentData>) => {
       try {
-        const records: AnalyticsRecord[] = snapshot.docs.map((doc: any) => {
+        const records: AnalyticsRecord[] = snapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
           const data = doc.data()
           console.log('📄 Firestore doc:', doc.id, data)
           return {
             id: doc.id,
             ...data
-          }
+          } as AnalyticsRecord
         })
         console.log('✅ Total records:', records.length)
         callback(records)
@@ -139,7 +142,7 @@ export function subscribeToAnalyticsCount(
   if (!database) {
     throw new Error('Database not initialized (using Firestore mode)')
   }
-  
+
   const countRef = ref(database, 'analytics/count')
 
   return onValue(countRef, (snapshot: DataSnapshot) => {
@@ -158,7 +161,7 @@ export async function testFirebaseConnection(): Promise<void> {
       reject(new Error('Database not initialized (using Firestore mode)'))
       return
     }
-    
+
     const testRef = ref(database, '.info/connected')
     const unsubscribe = onValue(
       testRef,

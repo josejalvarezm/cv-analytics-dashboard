@@ -120,6 +120,43 @@ npm run type-check
 npm run lint
 ```
 
+### Testing
+
+**Run tests:**
+```bash
+npm run test
+```
+
+**Run tests in watch mode:**
+```bash
+npm run test:watch
+```
+
+**Run tests with coverage:**
+```bash
+npm run test:coverage
+```
+
+**Test Stack:**
+- **Vitest** - Fast unit test runner with Vite integration
+- **@testing-library/react** - React component testing utilities
+- **@testing-library/jest-dom** - Custom DOM matchers
+- **jsdom** - DOM environment for Node.js
+
+**Test Files:**
+```
+src/
+├── components/
+│   ├── LiveFeed.test.tsx          # Feed component tests
+│   ├── MatchTypeChart.test.tsx    # Pie chart tests
+│   ├── QueryVolumeChart.test.tsx  # Line chart tests
+│   └── SessionViewer.test.tsx     # Session accordion tests
+├── hooks/
+│   └── useRealtimeAnalytics.test.ts  # Hook tests
+└── types/
+    └── index.test.ts              # Type definition tests
+```
+
 ### Production Build
 
 **Build for production:**
