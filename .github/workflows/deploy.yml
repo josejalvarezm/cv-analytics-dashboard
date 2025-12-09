@@ -108,6 +108,8 @@ jobs:
           echo '${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}' > ${HOME}/gcp-key.json
           gcloud auth activate-service-account --key-file=${HOME}/gcp-key.json
           gcloud config set project ${{ env.FIREBASE_PROJECT }}
+          # Set GOOGLE_APPLICATION_CREDENTIALS for Firebase CLI
+          echo "GOOGLE_APPLICATION_CREDENTIALS=${HOME}/gcp-key.json" >> $GITHUB_ENV
 
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
@@ -117,7 +119,8 @@ jobs:
           firebase deploy \
             --only hosting \
             --project ${{ env.FIREBASE_PROJECT }} \
-            --non-interactive
+            --non-interactive \
+            --token $(gcloud auth print-access-token)
 
       - name: Get deployment URL
         run: |
